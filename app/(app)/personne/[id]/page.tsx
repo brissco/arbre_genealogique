@@ -221,7 +221,28 @@ export default async function PersonPage({ params }: PageProps<'/personne/[id]'>
                 >
                   Ajouter un conjoint
                 </Link>
+                {/* Remonter d'une génération élargit le périmètre vers le haut :
+                    réservé au super admin, dont le périmètre couvre déjà tout. */}
+                {session.isSuperAdmin ? (
+                  <Link
+                    href={`/personne/nouveau?attachTo=${person.id}&as=parent`}
+                    className={buttonStyles.secondary}
+                  >
+                    Ajouter un parent
+                  </Link>
+                ) : null}
               </div>
+
+              {session.isSuperAdmin ? (
+                <p className="text-xs text-ink-faint">
+                  Tu peux aussi{' '}
+                  <Link href="/personne/nouveau" className="underline hover:text-ink">
+                    créer une personne détachée
+                  </Link>{' '}
+                  puis la relier à n&apos;importe qui — utile pour saisir une
+                  belle-famille ou une branche encore isolée.
+                </p>
+              ) : null}
 
               <details className="rounded-xl border border-line bg-white">
                 <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-ink">

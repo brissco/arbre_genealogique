@@ -48,6 +48,12 @@ export default async function NouvellePersonnePage({
   // seul à pouvoir ensuite la gérer (son périmètre couvre tout l'arbre).
   const canCreateOrphan = session.isSuperAdmin
 
+  // Ajouter un parent crée une fiche AU-DESSUS de l'ancre : la policy exige
+  // can_manage_person(nouveau parent), or une fiche neuve n'est dans le
+  // périmètre de personne — sauf pour le super admin. On le dit avant que le
+  // formulaire soit rempli, plutôt que d'échouer à l'envoi.
+  const canAttachAsParent = session.isSuperAdmin
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="text-sm text-ink-faint">
@@ -79,6 +85,12 @@ export default async function NouvellePersonnePage({
         <Alert tone="error">
           Tu ne gères pas la branche de {anchor ? fullName(anchor) : 'cette personne'} :
           tu ne peux pas y rattacher de nouvelle fiche.
+        </Alert>
+      ) : attachTo && attachAs === 'parent' && !canAttachAsParent ? (
+        <Alert tone="error">
+          Ajouter un parent remonte d&apos;une génération, au-dessus de ta branche —
+          le périmètre d&apos;un délégué ne peut que descendre. Demande à un super
+          admin de créer cette fiche.
         </Alert>
       ) : !attachTo && !canCreateOrphan ? (
         <Alert tone="error">

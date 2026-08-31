@@ -114,6 +114,28 @@ Awa peut créer la ligne de Kofi parce que `can_manage_person(Kofi)` est vrai.
 La cascade fonctionne sans une ligne de code supplémentaire : **c'est de la
 donnée, pas du code**.
 
+### Ce qu'un super admin peut faire de plus
+
+`can_manage_person` renvoie `true` sur **toute** personne pour un super admin.
+Concrètement, lui seul peut :
+
+| Action | Super admin | Délégué |
+|---|---|---|
+| Ajouter un enfant, un conjoint | ✅ | ✅ dans sa branche |
+| **Ajouter un parent** (remonter d'une génération) | ✅ | ❌ |
+| **Créer une fiche détachée**, reliée à personne | ✅ | ❌ |
+| Relier deux fiches existantes quelconques | ✅ | ❌ sauf dans sa branche |
+| Modifier / supprimer n'importe quelle fiche | ✅ | ❌ |
+
+Il peut donc saisir des **réseaux entiers non connectés** — une belle-famille,
+une branche dont on n'a pas encore trouvé le rattachement — puis les relier
+plus tard. L'arbre affiche chaque groupe détaché comme une racine distincte.
+
+Les deux restrictions du délégué ne sont pas des oublis : le périmètre ne peut
+que **se rétrécir en descendant**. Ajouter un parent ou créer une fiche
+détachée créerait une personne hors de son périmètre, que la policy sur
+`relationships` refuse (`can_manage_person(person_id)` sur le futur parent).
+
 ### Les trois clients Supabase
 
 | Client | Clé | Usage |
