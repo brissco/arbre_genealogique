@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --color-parchment: #faf7f2;
+  --color-parchment-deep: #f2ece1;
+  --color-ink: #23201c;
+  --color-ink-soft: #5c554b;
+  --color-ink-faint: #8b8377;
+  --color-line: #e2dacd;
+  --color-bark: #7a5c3e;
+  --color-bark-deep: #5c4430;
+  --color-leaf: #4a7c59;
+  --color-leaf-soft: #e8f0ea;
+  --color-clay: #b4553f;
+  --color-clay-soft: #f8e9e5;
+  --color-gold: #b58a3c;
+  --color-gold-soft: #f7efdd;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-parchment);
+  color: var(--color-ink);
+}
+
+/* Focus visible cohérent sur toute l'app */
+:focus-visible {
+  outline: 2px solid var(--color-bark);
+  outline-offset: 2px;
+}
+
+/* Export / impression d'une fiche ou de l'arbre (spec §7, phase 5) */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-full {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
