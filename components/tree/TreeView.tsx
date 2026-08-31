@@ -32,6 +32,23 @@ export function TreeView({
 
   const normalizedQuery = query.trim().toLowerCase()
 
+  /**
+   * Personnes sans aucun lien : ni parent, ni enfant, ni conjoint.
+   * On les sort de la forêt pour ne pas les noyer parmi les vraies racines —
+   * ce sont des fiches en attente de rattachement, pas des ancêtres.
+   */
+  const isolatedIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const person of persons) {
+      const linked =
+        (graph.parentsOf.get(person.id)?.length ?? 0) > 0 ||
+        (graph.childrenOf.get(person.id)?.length ?? 0) > 0 ||
+        (graph.spousesOf.get(person.id)?.length ?? 0) > 0
+      if (!linked) ids.add(person.id)
+    }
+    return ids
+  }, [persons, graph])
+
   /** Ids à garder visibles : les correspondances et tous leurs ancêtres. */
   const matches = useMemo(() => {
     if (!normalizedQuery) return null
@@ -68,6 +85,18 @@ export function TreeView({
   }
 
   const total = countNodes(forest)
+  const rootNodes = forest.filter((node) => !isolatedIds.has(node.person.id))
+
+  const isolated = persons
+    .filter((person) => isolatedIds.has(person.id))
+    .filter(
+      (person) =>
+        !normalizedQuery ||
+        `${fullName(person)} ${person.maiden_name ?? ''}`
+          .toLowerCase()
+          .includes(normalizedQuery)
+    )
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'fr'))
 
   if (total === 0) {
     return (
@@ -104,11 +133,11 @@ export function TreeView({
         ) : null}
       </div>
 
-      {matches && matches.size === 0 ? (
+      {matches && matches.size === 0 && isolated.length === 0 ? (
         <EmptyState title="Aucune personne ne correspond à cette recherche." />
       ) : (
         <ul className="space-y-6">
-          {forest.map((node) => (
+          {rootNodes.map((node) => (
             <Branch
               key={node.person.id}
               node={node}
@@ -121,6 +150,30 @@ export function TreeView({
           ))}
         </ul>
       )}
+
+      {isolated.length > 0 ? (
+        <section className="mt-10 border-t border-line pt-6">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-faint">
+            Pas encore reliées ({isolated.length})
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-ink-faint">
+            Ces fiches existent mais n&apos;ont aucun lien de famille. Ouvre-en une
+            et utilise « Relier à une personne déjà dans l&apos;arbre » pour lui
+            donner sa place.
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {isolated.map((person) => (
+              <li key={person.id}>
+                <PersonCard
+                  person={person}
+                  canEdit={manageable.has(person.id)}
+                  isSelf={person.id === currentPersonId}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   )
 }

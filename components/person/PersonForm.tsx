@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
 import { createPerson, updatePerson, type ActionState } from '@/app/actions/person'
 import type { Person } from '@/lib/database.types'
 import { Alert, Field, Input, Select, Textarea } from '@/components/ui/primitives'
@@ -19,10 +20,10 @@ type Props = {
   submitLabel?: string
 }
 
-const ATTACH_LABEL: Record<AttachMode, string> = {
-  child: 'Nouvel enfant',
-  parent: 'Nouveau parent',
-  spouse: 'Nouveau conjoint',
+const CREATE_LABEL: Record<AttachMode, string> = {
+  child: "Créer l'enfant",
+  parent: 'Créer le parent',
+  spouse: 'Créer le conjoint',
 }
 
 export function PersonForm({ person, attachTo, attachAs = 'child', submitLabel }: Props) {
@@ -30,7 +31,9 @@ export function PersonForm({ person, attachTo, attachAs = 'child', submitLabel }
   const [state, formAction] = useActionState<ActionState, FormData>(action, initialState)
 
   return (
-    <form action={formAction} className="space-y-4">
+    // La clé change à chaque création : le formulaire se remonte donc vide,
+    // prêt pour la personne suivante (mode « créer et enchaîner »).
+    <form key={state.createdId ?? 'nouveau'} action={formAction} className="space-y-4">
       {person ? <input type="hidden" name="person_id" value={person.id} /> : null}
       {!person && attachTo ? (
         <>
@@ -92,14 +95,47 @@ export function PersonForm({ person, attachTo, attachAs = 'child', submitLabel }
       ) : null}
 
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
-      {state.success ? <Alert tone="success">{state.success}</Alert> : null}
 
-      <div className="flex items-center gap-3">
-        <SubmitButton pendingLabel="Enregistrement…">
+      {state.success && state.createdId ? (
+        <Alert tone="success">
+          <Link href={`/personne/${state.createdId}`} className="font-medium underline">
+            {state.createdName || 'La fiche'}
+          </Link>{' '}
+          a été créée. Le formulaire est prêt pour la suivante.
+        </Alert>
+      ) : state.success ? (
+        <Alert tone="success">{state.success}</Alert>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton name="then" value="open" pendingLabel="Enregistrement…">
           {submitLabel ??
-            (person ? 'Enregistrer' : `Créer ${ATTACH_LABEL[attachAs].toLowerCase()}`)}
+            (person
+              ? 'Enregistrer'
+              : attachTo
+                ? CREATE_LABEL[attachAs]
+                : 'Créer la fiche')}
         </SubmitButton>
+
+        {/* Saisie en série : on renseigne les personnes d'abord, les liens plus tard. */}
+        {!person ? (
+          <SubmitButton
+            name="then"
+            value="stay"
+            variant="secondary"
+            pendingLabel="Enregistrement…"
+          >
+            Créer et enchaîner
+          </SubmitButton>
+        ) : null}
       </div>
+
+      {!person ? (
+        <p className="text-xs text-ink-faint">
+          « Créer et enchaîner » garde le formulaire ouvert pour saisir la personne
+          suivante. Les liens de famille se posent après, depuis chaque fiche.
+        </p>
+      ) : null}
     </form>
   )
 }

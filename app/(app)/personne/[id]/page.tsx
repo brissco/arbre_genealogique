@@ -95,6 +95,11 @@ export default async function PersonPage({ params }: PageProps<'/personne/[id]'>
   const age = ageAt(person)
   const hasAccess = Boolean(linkResult.data)
 
+  // Fiche saisie sans lien : le bloc de rattachement est ce qu'on vient y faire,
+  // on l'ouvre plutôt que de le laisser replié.
+  const hasNoRelation =
+    parents.length === 0 && children.length === 0 && spouses.length === 0
+
   return (
     <div className="space-y-8">
       <div className="no-print flex flex-wrap items-center gap-2 text-sm text-ink-faint">
@@ -253,7 +258,10 @@ export default async function PersonPage({ params }: PageProps<'/personne/[id]'>
                 </div>
               </details>
 
-              <details className="rounded-xl border border-line bg-white">
+              <details
+                open={hasNoRelation}
+                className="rounded-xl border border-line bg-white"
+              >
                 <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-ink">
                   Relier à une personne déjà dans l&apos;arbre
                 </summary>

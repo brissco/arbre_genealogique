@@ -10,7 +10,13 @@ import type {
   RelationshipType,
 } from '@/lib/database.types'
 
-export type ActionState = { error?: string; success?: string }
+export type ActionState = {
+  error?: string
+  success?: string
+  /** Fiche qui vient d'être créée, quand on reste sur le formulaire. */
+  createdId?: string
+  createdName?: string
+}
 
 const GENDERS: Gender[] = ['M', 'F', 'other']
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -136,6 +142,17 @@ export async function createPerson(
 
   revalidatePath('/arbre')
   if (attachTo) revalidatePath(`/personne/${attachTo}`)
+
+  // « Créer et enchaîner » : on reste sur le formulaire vide pour saisir la
+  // personne suivante, au lieu d'ouvrir la fiche qu'on vient de créer.
+  if (formData.get('then') === 'stay') {
+    return {
+      success: 'Fiche créée.',
+      createdId: created.id,
+      createdName: [fields.first_name, fields.last_name].filter(Boolean).join(' '),
+    }
+  }
+
   redirect(`/personne/${created.id}`)
 }
 
