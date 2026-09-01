@@ -4,8 +4,10 @@ import { useMemo, useState } from 'react'
 import type { Person, Relationship } from '@/lib/database.types'
 import { buildForest, buildGraph, countNodes, type TreeNode } from '@/lib/tree'
 import { fullName } from '@/lib/format'
+import { pruneForest } from '@/lib/tree-layout'
 import { PersonCard } from '@/components/tree/PersonNode'
-import { Badge, EmptyState, Input } from '@/components/ui/primitives'
+import { TreeCanvas } from '@/components/tree/TreeCanvas'
+import { Badge, EmptyState, Input, cn } from '@/components/ui/primitives'
 
 type Props = {
   persons: Person[]
@@ -25,6 +27,7 @@ export function TreeView({
 }: Props) {
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [view, setView] = useState<'arbre' | 'liste'>('arbre')
 
   const manageable = useMemo(() => new Set(manageableIds), [manageableIds])
   const graph = useMemo(() => buildGraph(persons, relationships), [persons, relationships])
@@ -98,6 +101,8 @@ export function TreeView({
     )
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'fr'))
 
+  const visibleForest = pruneForest(rootNodes, matches)
+
   if (total === 0) {
     return (
       <EmptyState title="L'arbre est encore vide.">
@@ -131,10 +136,27 @@ export function TreeView({
             Tout déplier
           </button>
         ) : null}
+
+        <div className="ml-auto flex rounded-lg border border-line bg-white p-0.5">
+          <ViewTab active={view === 'arbre'} onClick={() => setView('arbre')}>
+            Arbre
+          </ViewTab>
+          <ViewTab active={view === 'liste'} onClick={() => setView('liste')}>
+            Liste
+          </ViewTab>
+        </div>
       </div>
 
       {matches && matches.size === 0 && isolated.length === 0 ? (
         <EmptyState title="Aucune personne ne correspond à cette recherche." />
+      ) : view === 'arbre' ? (
+        <TreeCanvas
+          forest={visibleForest}
+          manageable={manageable}
+          currentPersonId={currentPersonId}
+          collapsed={collapsed}
+          onToggle={toggle}
+        />
       ) : (
         <ul className="space-y-6">
           {rootNodes.map((node) => (
@@ -175,6 +197,30 @@ export function TreeView({
         </section>
       ) : null}
     </div>
+  )
+}
+
+function ViewTab({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'rounded-md px-3 py-1 text-xs font-medium transition-colors',
+        active ? 'bg-bark text-parchment' : 'text-ink-soft hover:bg-parchment-deep'
+      )}
+    >
+      {children}
+    </button>
   )
 }
 
